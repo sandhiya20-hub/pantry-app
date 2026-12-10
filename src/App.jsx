@@ -16,6 +16,7 @@ function App() {
   const [expiry, setExpiry] = useState('')
   const [photo, setPhoto] = useState(null)
   const [scanMessage, setScanMessage] = useState('')
+  const [recipe, setRecipe] = useState('')
 
   function handlePhoto(e) {
     const file = e.target.files[0]
@@ -41,6 +42,18 @@ function App() {
     return d >= 0 && d <= 3
   })
 
+  function getRecipe() {
+    const foods = expiringSoon.filter((item) => item.category === 'Food')
+    if (foods.length === 0) {
+      setRecipe('No food is expiring in the next 3 days. Nothing to cook urgently! 🎉')
+      return
+    }
+    const names = foods.map((item) => item.name).join(', ')
+    setRecipe(
+      `Quick idea using ${names}:\n1. Gather ${names}.\n2. Combine them into a simple dish like a soup, smoothie or stir-fry.\n3. Cook and eat it today so nothing is wasted.\n\n(Sample text. Real AI recipes will be connected later.)`
+    )
+  }
+
   return (
     <div style={{ padding: 20, fontFamily: 'sans-serif', maxWidth: 500, margin: 'auto' }}>
       <h1>My Pantry Tracker</h1>
@@ -59,6 +72,15 @@ function App() {
           ✅ Nothing expiring in the next 3 days
         </div>
       )}
+
+      <div style={{ marginBottom: 20 }}>
+        <button onClick={getRecipe}>🍳 Get a quick recipe</button>
+        {recipe && (
+          <div style={{ background: '#e7f5ff', padding: 12, borderRadius: 8, marginTop: 10, whiteSpace: 'pre-line' }}>
+            {recipe}
+          </div>
+        )}
+      </div>
 
       <div style={{ marginBottom: 20, padding: 12, border: '2px dashed gray', borderRadius: 8 }}>
         <b>📷 Scan a receipt or expiry label</b>
