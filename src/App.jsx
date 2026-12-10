@@ -14,6 +14,15 @@ function App() {
   const [name, setName] = useState('')
   const [category, setCategory] = useState('Food')
   const [expiry, setExpiry] = useState('')
+  const [photo, setPhoto] = useState(null)
+  const [scanMessage, setScanMessage] = useState('')
+
+  function handlePhoto(e) {
+    const file = e.target.files[0]
+    if (!file) return
+    setPhoto(URL.createObjectURL(file))
+    setScanMessage('Photo selected. AI scanning will be connected next.')
+  }
 
   function addItem() {
     if (!name || !expiry) return
@@ -50,6 +59,18 @@ function App() {
           ✅ Nothing expiring in the next 3 days
         </div>
       )}
+
+      <div style={{ marginBottom: 20, padding: 12, border: '2px dashed gray', borderRadius: 8 }}>
+        <b>📷 Scan a receipt or expiry label</b>
+        <br />
+        <input type="file" accept="image/*" capture="environment" onChange={handlePhoto} />
+        {photo && (
+          <div>
+            <img src={photo} alt="preview" style={{ maxWidth: '100%', marginTop: 10, borderRadius: 8 }} />
+            <p>{scanMessage}</p>
+          </div>
+        )}
+      </div>
 
       <div style={{ marginBottom: 20 }}>
         <input
