@@ -8,7 +8,7 @@ function daysLeft(expiry) {
 
 function App() {
   const [items, setItems] = useState([
-    { id: 1, name: 'Milk', category: 'Food', expiry: '2026-12-09' },
+    { id: 1, name: 'Milk', category: 'Food', expiry: '2026-12-12' },
     { id: 2, name: 'Paracetamol', category: 'Medicine', expiry: '2026-12-30' },
   ])
   const [name, setName] = useState('')
@@ -27,10 +27,29 @@ function App() {
   }
 
   const sorted = [...items].sort((a, b) => new Date(a.expiry) - new Date(b.expiry))
+  const expiringSoon = sorted.filter((item) => {
+    const d = daysLeft(item.expiry)
+    return d >= 0 && d <= 3
+  })
 
   return (
     <div style={{ padding: 20, fontFamily: 'sans-serif', maxWidth: 500, margin: 'auto' }}>
       <h1>My Pantry Tracker</h1>
+
+      {expiringSoon.length > 0 ? (
+        <div style={{ background: '#fff3cd', border: '2px solid #ff6b6b', padding: 12, borderRadius: 8, marginBottom: 20 }}>
+          <b>⚠️ Expiring soon!</b>
+          {expiringSoon.map((item) => (
+            <div key={item.id}>
+              {item.name}: {daysLeft(item.expiry)} days left
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div style={{ background: '#d3f9d8', padding: 12, borderRadius: 8, marginBottom: 20 }}>
+          ✅ Nothing expiring in the next 3 days
+        </div>
+      )}
 
       <div style={{ marginBottom: 20 }}>
         <input
