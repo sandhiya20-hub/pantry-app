@@ -55,11 +55,14 @@ function App() {
   }
 
   return (
-    <div style={{ padding: 20, fontFamily: 'sans-serif', maxWidth: 500, margin: 'auto' }}>
-      <h1>My Pantry Tracker</h1>
+    <div className="app">
+      <div className="header">
+        <h1>🥗 PantryGuard</h1>
+        <p>Scan it. Track it. Never waste it.</p>
+      </div>
 
       {expiringSoon.length > 0 ? (
-        <div style={{ background: '#fff3cd', border: '2px solid #ff6b6b', padding: 12, borderRadius: 8, marginBottom: 20 }}>
+        <div className="banner warn">
           <b>⚠️ Expiring soon!</b>
           {expiringSoon.map((item) => (
             <div key={item.id}>
@@ -68,54 +71,51 @@ function App() {
           ))}
         </div>
       ) : (
-        <div style={{ background: '#d3f9d8', padding: 12, borderRadius: 8, marginBottom: 20 }}>
-          ✅ Nothing expiring in the next 3 days
-        </div>
+        <div className="banner ok">✅ Nothing expiring in the next 3 days</div>
       )}
 
-      <div style={{ marginBottom: 20 }}>
-        <button onClick={getRecipe}>🍳 Get a quick recipe</button>
-        {recipe && (
-          <div style={{ background: '#e7f5ff', padding: 12, borderRadius: 8, marginTop: 10, whiteSpace: 'pre-line' }}>
-            {recipe}
-          </div>
-        )}
+      <div className="box">
+        <button className="btn full" onClick={getRecipe}>🍳 Get a quick recipe</button>
+        {recipe && <div className="recipe">{recipe}</div>}
       </div>
 
-      <div style={{ marginBottom: 20, padding: 12, border: '2px dashed gray', borderRadius: 8 }}>
-        <b>📷 Scan a receipt or expiry label</b>
-        <br />
+      <div className="box">
+        <h3>📷 Scan a receipt or expiry label</h3>
         <input type="file" accept="image/*" capture="environment" onChange={handlePhoto} />
         {photo && (
           <div>
-            <img src={photo} alt="preview" style={{ maxWidth: '100%', marginTop: 10, borderRadius: 8 }} />
+            <img className="preview" src={photo} alt="preview" />
             <p>{scanMessage}</p>
           </div>
         )}
       </div>
 
-      <div style={{ marginBottom: 20 }}>
-        <input
-          placeholder="Item name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />{' '}
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option>Food</option>
-          <option>Medicine</option>
-        </select>{' '}
-        <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />{' '}
-        <button onClick={addItem}>Add</button>
+      <div className="box">
+        <h3>➕ Add an item</h3>
+        <div className="form">
+          <input placeholder="Item name" value={name} onChange={(e) => setName(e.target.value)} />
+          <select value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option>Food</option>
+            <option>Medicine</option>
+          </select>
+          <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+          <button className="btn" onClick={addItem}>Add</button>
+        </div>
       </div>
 
       {sorted.map((item) => {
         const d = daysLeft(item.expiry)
-        const color = d < 0 ? '#999' : d <= 3 ? '#ff6b6b' : d <= 7 ? '#ffd166' : '#8ce99a'
+        const color = d < 0 ? '#ced4da' : d <= 3 ? '#ff8787' : d <= 7 ? '#ffd166' : '#8ce99a'
         return (
-          <div key={item.id} style={{ background: color, padding: 10, marginBottom: 10, borderRadius: 8 }}>
-            <b>{item.name}</b> ({item.category}) <br />
-            Expires: {item.expiry} ({d < 0 ? 'Expired' : d + ' days left'}) <br />
-            <button onClick={() => deleteItem(item.id)}>Delete</button>
+          <div key={item.id} className="item" style={{ background: color }}>
+            <div>
+              <b>{item.category === 'Medicine' ? '💊' : '🍎'} {item.name}</b>
+              <br />
+              <small>
+                {item.expiry} · {d < 0 ? 'Expired' : d + ' days left'}
+              </small>
+            </div>
+            <button className="btn small" onClick={() => deleteItem(item.id)}>Delete</button>
           </div>
         )
       })}
