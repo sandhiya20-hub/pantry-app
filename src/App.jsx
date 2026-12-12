@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { supabase } from './supabase'
 
 function daysLeft(expiry) {
   const today = new Date()
@@ -7,16 +8,35 @@ function daysLeft(expiry) {
 }
 
 function App() {
-  const [items, setItems] = useState([
-    { id: 1, name: 'Milk', category: 'Food', expiry: '2026-12-12' },
-    { id: 2, name: 'Paracetamol', category: 'Medicine', expiry: '2026-12-30' },
-  ])
+  const [items, setItems] = useState([])
   const [name, setName] = useState('')
   const [category, setCategory] = useState('Food')
   const [expiry, setExpiry] = useState('')
   const [photo, setPhoto] = useState(null)
   const [scanMessage, setScanMessage] = useState('')
   const [recipe, setRecipe] = useState('')
+  const [error, setError] = useState('')
+
+  async function loadItems() {
+    const { data, error } = await supabase.from('items').select('*')
+    if (error) {
+      setError('Database error: ' + error.message)
+      return
+    }
+    setError('')
+    setItems(
+      data.map((row) => ({
+        id: row.id,
+        name: row.name,
+        category: row.category,
+        expiry: row.expiry_date,
+      }))
+    )
+  }
+
+  useEffect(() => {
+    loadItems()
+  }, [])
 
   function handlePhoto(e) {
     const file = e.target.files[0]
@@ -25,15 +45,27 @@ function App() {
     setScanMessage('Photo selected. AI scanning will be connected next.')
   }
 
-  function addItem() {
+  async function addItem() {
     if (!name || !expiry) return
-    setItems([...items, { id: Date.now(), name, category, expiry }])
+    const { error } = await supabase
+      .from('items')
+      .insert({ name, category, expiry_date: expiry })
+    if (error) {
+      setError('Could not save: ' + error.message)
+      return
+    }
     setName('')
     setExpiry('')
+    loadItems()
   }
 
-  function deleteItem(id) {
-    setItems(items.filter((item) => item.id !== id))
+  async function deleteItem(id) {
+    const { error } = await supabase.from('items').delete().eq('id', id)
+    if (error) {
+      setError('Could not delete: ' + error.message)
+      return
+    }
+    loadItems()
   }
 
   const sorted = [...items].sort((a, b) => new Date(a.expiry) - new Date(b.expiry))
@@ -60,6 +92,8 @@ function App() {
         <h1>🥗 PantryGuard</h1>
         <p>Scan it. Track it. Never waste it.</p>
       </div>
+
+      {error && <div className="banner warn">{error}</div>}
 
       {expiringSoon.length > 0 ? (
         <div className="banner warn">
