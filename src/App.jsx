@@ -1,10 +1,39 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 
+const MODEL = 'gemini-3.5-flash-lite'
+
 function daysLeft(expiry) {
   const today = new Date()
   const end = new Date(expiry)
   return Math.ceil((end - today) / (1000 * 60 * 60 * 24))
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result.split(',')[1])
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
+
+async function askGemini(parts, wantJson) {
+  const url =
+    'https://generativelanguage.googleapis.com/v1beta/models/' +
+    MODEL +
+    ':generateContent?key=' +
+    import.meta.env.VITE_GEMINI_API_KEY
+  const body = { contents: [{ parts }] }
+  if (wantJson) body.generationConfig = { responseMimeType: 'application/json' }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error?.message || 'unknown error')
+  return data.candidates[0].content.parts.map((p) => p.text || '').join('')
 }
 
 function App() {
@@ -38,11 +67,33 @@ function App() {
     loadItems()
   }, [])
 
-  function handlePhoto(e) {
+  async function handlePhoto(e) {
     const file = e.target.files[0]
     if (!file) return
     setPhoto(URL.createObjectURL(file))
-    setScanMessage('Photo selected. AI scanning will be connected next.')
+    setScanMessage('⏳ Reading your photo...')
+    try {
+      const base64 = await fileToBase64(file)
+      const prompt =
+        'Read this image of a product label, medicine strip or receipt. ' +
+        'Return only JSON like {"name":"","category":"Food or Medicine","expiry_date":"YYYY-MM-DD"}. ' +
+        'If you cannot read the expiry date, use null. No extra text.'
+      const text = await askGemini(
+        [{ text: prompt }, { inline_data: { mime_type: file.type || 'image/jpeg', data: base64 } }],
+        true
+      )
+      const result = JSON.parse(text)
+      if (result.name) setName(result.name)
+      if (result.category === 'Food' || result.category === 'Medicine') setCategory(result.category)
+      if (result.expiry_date) {
+        setExpiry(result.expiry_date)
+        setScanMessage('✅ Done! Check the details below, then click Add.')
+      } else {
+        setScanMessage("⚠️ Couldn't read the expiry date. Please type it below, then click Add.")
+      }
+    } catch (err) {
+      setScanMessage('❌ AI error: ' + err.message + '. Please enter the item manually.')
+    }
   }
 
   async function addItem() {
@@ -74,16 +125,30 @@ function App() {
     return d >= 0 && d <= 3
   })
 
-  function getRecipe() {
+  async function getRecipe() {
     const foods = expiringSoon.filter((item) => item.category === 'Food')
     if (foods.length === 0) {
       setRecipe('No food is expiring in the next 3 days. Nothing to cook urgently! 🎉')
       return
     }
     const names = foods.map((item) => item.name).join(', ')
-    setRecipe(
-      `Quick idea using ${names}:\n1. Gather ${names}.\n2. Combine them into a simple dish like a soup, smoothie or stir-fry.\n3. Cook and eat it today so nothing is wasted.\n\n(Sample text. Real AI recipes will be connected later.)`
-    )
+    setRecipe('⏳ Thinking of a recipe...')
+    try {
+      const text = await askGemini(
+        [
+          {
+            text:
+              'Suggest one quick, simple recipe using these ingredients that will expire soon: ' +
+              names +
+              '. Give a recipe name, then short numbered steps. Keep it under 8 lines. Plain text only.',
+          },
+        ],
+        false
+      )
+      setRecipe(text)
+    } catch (err) {
+      setRecipe('❌ Could not get a recipe: ' + err.message)
+    }
   }
 
   return (
