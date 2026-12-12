@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 
-const MODEL = 'gemini-3.5-flash-lite'
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.1-flash-lite']
 
 function daysLeft(expiry) {
   const today = new Date()
@@ -19,21 +19,30 @@ function fileToBase64(file) {
 }
 
 async function askGemini(parts, wantJson) {
-  const url =
-    'https://generativelanguage.googleapis.com/v1beta/models/' +
-    MODEL +
-    ':generateContent?key=' +
-    import.meta.env.VITE_GEMINI_API_KEY
   const body = { contents: [{ parts }] }
   if (wantJson) body.generationConfig = { responseMimeType: 'application/json' }
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const data = await res.json()
-  if (!res.ok) throw new Error(data.error?.message || 'unknown error')
-  return data.candidates[0].content.parts.map((p) => p.text || '').join('')
+  let lastError = 'unknown error'
+  for (const model of MODELS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const url =
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
+        model +
+        ':generateContent?key=' +
+        import.meta.env.VITE_GEMINI_API_KEY
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const data = await res.json()
+      if (res.ok) {
+        return data.candidates[0].content.parts.map((p) => p.text || '').join('')
+      }
+      lastError = data.error?.message || 'unknown error'
+      await new Promise((r) => setTimeout(r, 1500))
+    }
+  }
+  throw new Error(lastError)
 }
 
 function App() {
