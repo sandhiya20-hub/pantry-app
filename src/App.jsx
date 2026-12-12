@@ -55,6 +55,7 @@ function App() {
   const [recipe, setRecipe] = useState('')
   const [error, setError] = useState('')
   const [email, setEmail] = useState('')
+  const [emailStatus, setEmailStatus] = useState('')
 
   async function loadItems() {
     const { data, error } = await supabase.from('items').select('*')
@@ -161,22 +162,41 @@ function App() {
     }
   }
 
-  function sendReminder() {
+  async function sendReminder() {
     if (!email) {
-      alert('Please type your email first.')
+      setEmailStatus('⚠️ Please type your email first.')
       return
     }
     if (expiringSoon.length === 0) {
-      alert('Nothing is expiring in the next 3 days. No reminder needed!')
+      setEmailStatus('✅ Nothing is expiring in the next 3 days. No reminder needed!')
       return
     }
     const lines = expiringSoon
       .map((item) => '- ' + item.name + ' (' + item.category + '): ' + daysLeft(item.expiry) + ' days left')
       .join('\n')
-    const subject = 'PantryGuard: items expiring soon'
-    const body = 'These items expire within 3 days:\n\n' + lines + '\n\nUse them soon so nothing is wasted!'
-    window.location.href =
-      'mailto:' + email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
+    const message =
+      'These items expire within 3 days:\n\n' + lines + '\n\nUse them soon so nothing is wasted!'
+    setEmailStatus('⏳ Sending email...')
+    try {
+      const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: import.meta.env.VITE_EMAILJS_SERVICE_ID,
+          template_id: import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+          user_id: import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
+          template_params: { to_email: email, message },
+        }),
+      })
+      if (!res.ok) {
+        const text = await res.text()
+        setEmailStatus('❌ Email failed: ' + text)
+        return
+      }
+      setEmailStatus('✅ Reminder sent! Check your inbox (and spam folder).')
+    } catch (err) {
+      setEmailStatus('❌ Email failed: ' + err.message)
+    }
   }
 
   return (
@@ -217,6 +237,7 @@ function App() {
           />
           <button className="btn" onClick={sendReminder}>Send reminder</button>
         </div>
+        {emailStatus && <p>{emailStatus}</p>}
       </div>
 
       <div className="box">
