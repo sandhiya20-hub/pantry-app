@@ -180,7 +180,7 @@ function App() {
 
       <div className="box">
         <h3>📷 Scan a receipt or expiry label</h3>
-        <input type="file" accept="image/*" capture="environment" onChange={handlePhoto} />
+        <input type="file" accept="image/*" onChange={handlePhoto} />
         {photo && (
           <div>
             <img className="preview" src={photo} alt="preview" />
