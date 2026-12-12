@@ -45,6 +45,7 @@ function App() {
   const [scanMessage, setScanMessage] = useState('')
   const [recipe, setRecipe] = useState('')
   const [error, setError] = useState('')
+  const [email, setEmail] = useState('')
 
   async function loadItems() {
     const { data, error } = await supabase.from('items').select('*')
@@ -151,6 +152,24 @@ function App() {
     }
   }
 
+  function sendReminder() {
+    if (!email) {
+      alert('Please type your email first.')
+      return
+    }
+    if (expiringSoon.length === 0) {
+      alert('Nothing is expiring in the next 3 days. No reminder needed!')
+      return
+    }
+    const lines = expiringSoon
+      .map((item) => '- ' + item.name + ' (' + item.category + '): ' + daysLeft(item.expiry) + ' days left')
+      .join('\n')
+    const subject = 'PantryGuard: items expiring soon'
+    const body = 'These items expire within 3 days:\n\n' + lines + '\n\nUse them soon so nothing is wasted!'
+    window.location.href =
+      'mailto:' + email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
+  }
+
   return (
     <div className="app">
       <div className="header">
@@ -176,6 +195,19 @@ function App() {
       <div className="box">
         <button className="btn full" onClick={getRecipe}>🍳 Get a quick recipe</button>
         {recipe && <div className="recipe">{recipe}</div>}
+      </div>
+
+      <div className="box">
+        <h3>📧 Email me a reminder</h3>
+        <div className="form">
+          <input
+            type="email"
+            placeholder="Your email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <button className="btn" onClick={sendReminder}>Send reminder</button>
+        </div>
       </div>
 
       <div className="box">
